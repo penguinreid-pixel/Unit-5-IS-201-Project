@@ -1,0 +1,939 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Timing Game</title>
+
+<style>
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        margin: 0;
+        font-family: Arial, sans-serif;
+        background: #f1f4f8;
+        color: #202b3c;
+    }
+
+    header {
+        background: #142b4a;
+        color: white;
+        text-align: center;
+        padding: 28px 15px;
+    }
+
+    header h1 {
+        margin: 0;
+        font-size: 2.2rem;
+    }
+
+    header p {
+        color: #cbd8e8;
+        margin-bottom: 0;
+    }
+
+    nav {
+        background: #203e63;
+        padding: 12px;
+        text-align: center;
+    }
+
+    nav button {
+        background: transparent;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        cursor: pointer;
+        font-size: 15px;
+    }
+
+    nav button:hover {
+        background: #34577f;
+        border-radius: 5px;
+    }
+
+    main {
+        max-width: 950px;
+        margin: 30px auto;
+        padding: 0 18px;
+    }
+
+    .panel {
+        background: white;
+        padding: 28px;
+        border-radius: 12px;
+        box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        margin-bottom: 22px;
+        text-align: center;
+    }
+
+    h2 {
+        color: #142b4a;
+        margin-top: 0;
+    }
+
+    .mode-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 13px;
+        margin-top: 25px;
+    }
+
+    button {
+        font-family: inherit;
+    }
+
+    .mode-button {
+        background: #edf2f8;
+        color: #142b4a;
+        border: 1px solid #d4deea;
+        border-radius: 8px;
+        padding: 20px 10px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .mode-button:hover {
+        background: #dce8f5;
+        transform: translateY(-2px);
+    }
+
+    .main-button {
+        background: #1c4775;
+        color: white;
+        border: none;
+        border-radius: 7px;
+        padding: 13px 24px;
+        font-size: 16px;
+        cursor: pointer;
+        margin: 7px;
+    }
+
+    .main-button:hover {
+        background: #2c6196;
+    }
+
+    .secondary-button {
+        background: #e8edf3;
+        color: #203e63;
+        border: none;
+        border-radius: 7px;
+        padding: 11px 20px;
+        cursor: pointer;
+        margin: 7px;
+    }
+
+    .secondary-button:hover {
+        background: #d5dfeb;
+    }
+
+    #gameArea {
+        min-height: 220px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 15px;
+    }
+
+    #gameMessage {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #203e63;
+    }
+
+    #gameMessage.go {
+        color: #18834b;
+        font-size: 2.5rem;
+    }
+
+    #gameMessage.wait {
+        color: #b77a13;
+    }
+
+    #gameMessage.danger {
+        color: #bd3434;
+    }
+
+    #letterDisplay {
+        font-size: 4rem;
+        font-weight: bold;
+        color: #1c4775;
+    }
+
+    #clickTarget {
+        width: 170px;
+        height: 110px;
+        background: #1c4775;
+        color: white;
+        border: none;
+        border-radius: 12px;
+        font-size: 22px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+
+    #clickTarget:hover {
+        background: #2c6196;
+    }
+
+    #clickTarget:disabled {
+        background: #aab7c6;
+        cursor: default;
+    }
+
+    .hidden {
+        display: none !important;
+    }
+
+    .result {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #18834b;
+        margin: 15px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+
+    th, td {
+        padding: 12px 8px;
+        border-bottom: 1px solid #e1e6ed;
+        text-align: center;
+    }
+
+    th {
+        background: #edf2f8;
+        color: #142b4a;
+    }
+
+    .table-wrap {
+        overflow-x: auto;
+    }
+
+    .small-text {
+        color: #66758a;
+        font-size: 0.9rem;
+    }
+
+    @media (max-width: 650px) {
+        .mode-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .panel {
+            padding: 20px 13px;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>The Timing Game</h1>
+    <p>Test your timing, reflexes, and accuracy.</p>
+</header>
+
+<nav>
+    <button onclick="showMenu()">Game Menu</button>
+    <button onclick="showLeaderboards()">Leaderboards</button>
+    <button onclick="window.location.href='scratch.html'">
+        Back to Scratch Page
+    </button>
+</nav>
+
+<main>
+
+    <!-- MAIN MENU -->
+    <section id="menu" class="panel">
+        <h2>Choose Your Game</h2>
+        <p>Select a challenge below.</p>
+
+        <div class="mode-grid">
+            <button class="mode-button" onclick="selectMode('1-second')">1 Second</button>
+            <button class="mode-button" onclick="selectMode('5-second')">5 Seconds</button>
+            <button class="mode-button" onclick="selectMode('10-second')">10 Seconds</button>
+            <button class="mode-button" onclick="selectMode('30-second')">30 Seconds</button>
+            <button class="mode-button" onclick="selectMode('60-second')">1 Minute</button>
+            <button class="mode-button" onclick="selectMode('Reaction-Time')">Reaction Time</button>
+            <button class="mode-button" onclick="selectMode('Pecking-Time')">Pecking Time</button>
+            <button class="mode-button" onclick="selectMode('Double-Click')">Double Click</button>
+            <button class="mode-button" onclick="selectMode('Triple-Click')">Triple Click</button>
+        </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="gameScreen" class="panel hidden">
+        <h2 id="modeTitle">Game</h2>
+        <p id="instructions"></p>
+
+        <div id="gameArea">
+            <div id="gameMessage">Ready?</div>
+            <div id="letterDisplay"></div>
+            <button id="clickTarget" class="hidden">CLICK</button>
+        </div>
+
+        <div id="result" class="result"></div>
+
+        <div id="gameControls">
+            <button id="startButton" class="main-button" onclick="startGame()">
+                Start Game
+            </button>
+            <button class="secondary-button" onclick="showMenu()">
+                Back to Menu
+            </button>
+        </div>
+    </section>
+
+    <!-- LEADERBOARD SCREEN -->
+    <section id="leaderboardScreen" class="panel hidden">
+        <h2>Leaderboards</h2>
+        <p class="small-text">The top 10 scores for each game mode.</p>
+
+        <div id="leaderboardContent"></div>
+
+        <button class="secondary-button" onclick="clearLeaderboards()">
+            Clear Leaderboards
+        </button>
+
+        <button class="main-button" onclick="exportLeaderboard()">
+            Download Leaderboard
+        </button>
+
+        <button class="secondary-button" onclick="showMenu()">
+            Back to Menu
+        </button>
+    </section>
+
+</main>
+
+<script>
+    // --------------------------------------------------
+    // GAME DATA
+    // --------------------------------------------------
+
+    const modes = {
+        "1-second": {
+            title: "1 Second",
+            target: 1,
+            type: "timer"
+        },
+        "5-second": {
+            title: "5 Seconds",
+            target: 5,
+            type: "timer"
+        },
+        "10-second": {
+            title: "10 Seconds",
+            target: 10,
+            type: "timer"
+        },
+        "30-second": {
+            title: "30 Seconds",
+            target: 30,
+            type: "timer"
+        },
+        "60-second": {
+            title: "1 Minute",
+            target: 60,
+            type: "timer"
+        },
+        "Reaction-Time": {
+            title: "Reaction Time",
+            type: "reaction"
+        },
+        "Pecking-Time": {
+            title: "Pecking Time",
+            type: "pecking"
+        },
+        "Double-Click": {
+            title: "Double Click",
+            clicks: 2,
+            type: "clicks"
+        },
+        "Triple-Click": {
+            title: "Triple Click",
+            clicks: 3,
+            type: "clicks"
+        }
+    };
+
+    let currentMode = "";
+    let startTime = 0;
+    let delayTimer = null;
+    let gameState = "idle";
+    let clickCount = 0;
+    let requiredLetter = "";
+    let falseStart = false;
+
+    // --------------------------------------------------
+    // LEADERBOARD STORAGE
+    // --------------------------------------------------
+
+    const STORAGE_KEY = "timingGameLeaderboards";
+
+    function createEmptyLeaderboards() {
+        const boards = {};
+
+        for (const mode in modes) {
+            boards[mode] = [];
+        }
+
+        return boards;
+    }
+
+    function loadLeaderboards() {
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+
+            if (!saved) {
+                return createEmptyLeaderboards();
+            }
+
+            const parsed = JSON.parse(saved);
+            const boards = createEmptyLeaderboards();
+
+            for (const mode in modes) {
+                if (Array.isArray(parsed[mode])) {
+                    boards[mode] = parsed[mode]
+                        .filter(entry =>
+                            entry &&
+                            typeof entry.name === "string" &&
+                            Number.isFinite(Number(entry.score))
+                        )
+                        .sort((a, b) => a.score - b.score)
+                        .slice(0, 10);
+                }
+            }
+
+            return boards;
+
+        } catch (error) {
+            return createEmptyLeaderboards();
+        }
+    }
+
+    let leaderboards = loadLeaderboards();
+
+    function saveLeaderboards() {
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(leaderboards)
+        );
+    }
+
+    // --------------------------------------------------
+    // SCREEN NAVIGATION
+    // --------------------------------------------------
+
+    function hideAllScreens() {
+        document.getElementById("menu").classList.add("hidden");
+        document.getElementById("gameScreen").classList.add("hidden");
+        document.getElementById("leaderboardScreen").classList.add("hidden");
+    }
+
+    function showMenu() {
+        clearTimeout(delayTimer);
+        gameState = "idle";
+
+        hideAllScreens();
+        document.getElementById("menu").classList.remove("hidden");
+    }
+
+    function showLeaderboards() {
+        clearTimeout(delayTimer);
+        gameState = "idle";
+
+        hideAllScreens();
+        document.getElementById("leaderboardScreen").classList.remove("hidden");
+
+        displayLeaderboards();
+    }
+
+    // --------------------------------------------------
+    // SELECT GAME MODE
+    // --------------------------------------------------
+
+    function selectMode(mode) {
+        currentMode = mode;
+
+        hideAllScreens();
+        document.getElementById("gameScreen").classList.remove("hidden");
+
+        document.getElementById("modeTitle").textContent =
+            modes[mode].title;
+
+        document.getElementById("result").textContent = "";
+
+        document.getElementById("gameMessage").textContent =
+            "Ready?";
+
+        document.getElementById("gameMessage").className = "";
+
+        document.getElementById("letterDisplay").textContent = "";
+
+        document.getElementById("clickTarget").classList.add("hidden");
+        document.getElementById("startButton").classList.remove("hidden");
+
+        if (modes[mode].type === "timer") {
+            document.getElementById("instructions").textContent =
+                "Press Start, then press Stop as close to the target time as possible.";
+
+            document.getElementById("startButton").textContent = "Start";
+
+        } else if (modes[mode].type === "reaction") {
+            document.getElementById("instructions").textContent =
+                "Wait for GO! Then click as quickly as possible.";
+
+            document.getElementById("startButton").textContent = "Start";
+
+        } else if (modes[mode].type === "pecking") {
+            document.getElementById("instructions").textContent =
+                "Wait for a random letter to appear, then type it as quickly as possible.";
+
+            document.getElementById("startButton").textContent = "Start";
+
+        } else {
+            document.getElementById("instructions").textContent =
+                "Click the target " + modes[mode].clicks +
+                " times as quickly as possible.";
+
+            document.getElementById("startButton").textContent = "Start";
+        }
+
+        gameState = "idle";
+    }
+
+    // --------------------------------------------------
+    // START GAME
+    // --------------------------------------------------
+
+    function startGame() {
+        clearTimeout(delayTimer);
+
+        document.getElementById("result").textContent = "";
+        document.getElementById("startButton").classList.add("hidden");
+
+        document.getElementById("gameMessage").className = "";
+        document.getElementById("letterDisplay").textContent = "";
+        document.getElementById("clickTarget").classList.add("hidden");
+
+        const type = modes[currentMode].type;
+
+        if (type === "timer") {
+            startTimerGame();
+        }
+
+        if (type === "reaction") {
+            startReactionGame();
+        }
+
+        if (type === "pecking") {
+            startPeckingGame();
+        }
+
+        if (type === "clicks") {
+            startClickGame();
+        }
+    }
+
+    // --------------------------------------------------
+    // TIMER GAME
+    // --------------------------------------------------
+
+    function startTimerGame() {
+        gameState = "running";
+
+        document.getElementById("gameMessage").textContent =
+            "Press Stop when you think the time is up!";
+
+        startTime = performance.now();
+
+        document.getElementById("startButton").textContent = "Stop";
+        document.getElementById("startButton").classList.remove("hidden");
+        document.getElementById("startButton").onclick = stopTimerGame;
+    }
+
+    function stopTimerGame() {
+        if (gameState !== "running") return;
+
+        const endTime = performance.now();
+        const elapsed = (endTime - startTime) / 1000;
+
+        const target = modes[currentMode].target;
+        const score = Math.abs(target - elapsed);
+
+        document.getElementById("startButton").onclick = startGame;
+
+        finishGame(
+            score,
+            "You took " + elapsed.toFixed(4) +
+            " seconds. Your error was " + score.toFixed(4) +
+            " seconds."
+        );
+    }
+
+    // --------------------------------------------------
+    // REACTION TIME
+    // --------------------------------------------------
+
+    function startReactionGame() {
+        gameState = "waiting";
+
+        document.getElementById("gameMessage").textContent = "Ready...";
+        document.getElementById("gameMessage").className = "wait";
+
+        document.getElementById("startButton").textContent = "Don't Click Yet!";
+        document.getElementById("startButton").classList.remove("hidden");
+        document.getElementById("startButton").onclick = reactionFalseStart;
+
+        const delay = Math.random() * 6000 + 2000;
+
+        delayTimer = setTimeout(() => {
+            if (gameState !== "waiting") return;
+
+            gameState = "go";
+
+            document.getElementById("gameMessage").textContent = "GO!";
+            document.getElementById("gameMessage").className = "go";
+
+            startTime = performance.now();
+
+            document.getElementById("startButton").textContent = "CLICK!";
+            document.getElementById("startButton").onclick = finishReaction;
+
+        }, delay);
+    }
+
+    function reactionFalseStart() {
+        if (gameState !== "waiting") return;
+
+        clearTimeout(delayTimer);
+
+        gameState = "idle";
+
+        document.getElementById("gameMessage").textContent =
+            "CHEATER! You clicked too early.";
+
+        document.getElementById("gameMessage").className = "danger";
+
+        resetGameButton();
+    }
+
+    function finishReaction() {
+        if (gameState !== "go") return;
+
+        const elapsed = (performance.now() - startTime) / 1000;
+
+        document.getElementById("startButton").onclick = startGame;
+
+        finishGame(
+            elapsed,
+            "Your reaction time was " + (elapsed * 1000).toFixed(2) + " milliseconds."
+        );
+    }
+
+    // --------------------------------------------------
+    // PECKING TIME
+    // --------------------------------------------------
+
+    function startPeckingGame() {
+        gameState = "waiting";
+
+        document.getElementById("gameMessage").textContent = "Ready...";
+        document.getElementById("gameMessage").className = "wait";
+
+        document.getElementById("startButton").textContent = "Wait for the Letter";
+        document.getElementById("startButton").onclick = () => {};
+
+        const delay = Math.random() * 6000 + 2000;
+
+        delayTimer = setTimeout(() => {
+            if (gameState !== "waiting") return;
+
+            gameState = "go";
+
+            requiredLetter = String.fromCharCode(
+                65 + Math.floor(Math.random() * 26)
+            );
+
+            document.getElementById("gameMessage").textContent =
+                "TYPE THIS LETTER!";
+
+            document.getElementById("gameMessage").className = "go";
+
+            document.getElementById("letterDisplay").textContent =
+                requiredLetter;
+
+            startTime = performance.now();
+
+        }, delay);
+    }
+
+    document.addEventListener("keydown", function(event) {
+        if (gameState !== "go") return;
+
+        if (modes[currentMode].type !== "pecking") return;
+
+        // Ignore modifier keys and keys that are not letters.
+        if (!/^[a-zA-Z]$/.test(event.key)) return;
+
+        const pressed = event.key.toUpperCase();
+
+        if (pressed !== requiredLetter) {
+            gameState = "idle";
+
+            document.getElementById("gameMessage").textContent =
+                "Incorrect letter!";
+
+            document.getElementById("gameMessage").className = "danger";
+
+            resetGameButton();
+            return;
+        }
+
+        const elapsed = (performance.now() - startTime) / 1000;
+
+        document.getElementById("startButton").onclick = startGame;
+
+        finishGame(
+            elapsed,
+            "Correct! Your time was " + elapsed.toFixed(4) + " seconds."
+        );
+    });
+
+    // --------------------------------------------------
+    // DOUBLE AND TRIPLE CLICK
+    // --------------------------------------------------
+
+    function startClickGame() {
+        gameState = "clicking";
+        clickCount = 0;
+
+        const target = document.getElementById("clickTarget");
+
+        target.classList.remove("hidden");
+        target.disabled = false;
+        target.textContent = "CLICK!";
+
+        document.getElementById("gameMessage").textContent =
+            "Click " + modes[currentMode].clicks + " times!";
+
+        document.getElementById("startButton").classList.add("hidden");
+
+        target.onclick = registerClick;
+    }
+
+    function registerClick() {
+        if (gameState !== "clicking") return;
+
+        if (clickCount === 0) {
+            startTime = performance.now();
+        }
+
+        clickCount++;
+
+        const requiredClicks = modes[currentMode].clicks;
+
+        if (clickCount < requiredClicks) {
+            document.getElementById("gameMessage").textContent =
+                "Click " + (requiredClicks - clickCount) + " more time(s)!";
+        }
+
+        if (clickCount === requiredClicks) {
+            const elapsed = (performance.now() - startTime) / 1000;
+
+            document.getElementById("clickTarget").disabled = true;
+
+            finishGame(
+                elapsed,
+                "You completed " + requiredClicks +
+                " clicks in " + elapsed.toFixed(4) + " seconds."
+            );
+        }
+    }
+
+    // --------------------------------------------------
+    // FINISH GAME AND SAVE SCORE
+    // --------------------------------------------------
+
+    function finishGame(score, message) {
+        gameState = "finished";
+
+        document.getElementById("gameMessage").textContent = "Game Over!";
+        document.getElementById("gameMessage").className = "";
+
+        document.getElementById("result").textContent = message;
+
+        document.getElementById("clickTarget").disabled = true;
+
+        resetGameButton();
+
+        checkLeaderboard(score);
+    }
+
+    function resetGameButton() {
+        const button = document.getElementById("startButton");
+
+        button.textContent = "Play Again";
+        button.onclick = startGame;
+        button.classList.remove("hidden");
+    }
+
+    // --------------------------------------------------
+    // LEADERBOARD LOGIC
+    // --------------------------------------------------
+
+    function checkLeaderboard(score) {
+        const board = leaderboards[currentMode];
+
+        const qualifies =
+            board.length < 10 ||
+            score < board[board.length - 1].score;
+
+        if (!qualifies) {
+            return;
+        }
+
+        const name = prompt("New High Score! Enter your name:");
+
+        if (name === null || name.trim() === "") {
+            return;
+        }
+
+        board.push({
+            name: name.trim().slice(0, 20),
+            score: score,
+            date: new Date().toLocaleDateString()
+        });
+
+        board.sort((a, b) => a.score - b.score);
+
+        leaderboards[currentMode] = board.slice(0, 10);
+
+        saveLeaderboards();
+
+        document.getElementById("result").textContent +=
+            " New high score saved!";
+    }
+
+    // --------------------------------------------------
+    // DISPLAY LEADERBOARDS
+    // --------------------------------------------------
+
+    function displayLeaderboards() {
+        const container =
+            document.getElementById("leaderboardContent");
+
+        container.innerHTML = "";
+
+        for (const mode in modes) {
+            const heading = document.createElement("h3");
+            heading.textContent = modes[mode].title + " Leaderboard";
+
+            container.appendChild(heading);
+
+            const tableWrap = document.createElement("div");
+            tableWrap.className = "table-wrap";
+
+            const table = document.createElement("table");
+
+            const header = document.createElement("tr");
+
+            ["Place", "Name", "Score", "Date"].forEach(text => {
+                const th = document.createElement("th");
+                th.textContent = text;
+                header.appendChild(th);
+            });
+
+            table.appendChild(header);
+
+            const board = leaderboards[mode];
+
+            if (board.length === 0) {
+                const row = document.createElement("tr");
+                const cell = document.createElement("td");
+
+                cell.colSpan = 4;
+                cell.textContent = "No scores yet.";
+
+                row.appendChild(cell);
+                table.appendChild(row);
+            }
+
+            board.forEach((entry, index) => {
+                const row = document.createElement("tr");
+
+                const values = [
+                    index + 1,
+                    entry.name,
+                    Number(entry.score).toFixed(4),
+                    entry.date || "-"
+                ];
+
+                values.forEach(value => {
+                    const cell = document.createElement("td");
+                    cell.textContent = value;
+                    row.appendChild(cell);
+                });
+
+                table.appendChild(row);
+            });
+
+            tableWrap.appendChild(table);
+            container.appendChild(tableWrap);
+        }
+    }
+
+    // --------------------------------------------------
+    // EXPORT LEADERBOARD
+    // --------------------------------------------------
+
+    function exportLeaderboard() {
+        const data = JSON.stringify(leaderboards, null, 2);
+
+        const file = new Blob(
+            [data],
+            { type: "application/json" }
+        );
+
+        const url = URL.createObjectURL(file);
+
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "timing-game-leaderboards.json";
+
+        link.click();
+
+        URL.revokeObjectURL(url);
+    }
+    function clearLeaderboards() {
+        if (confirm("Are you sure you want to erase all leaderboard scores?")) {
+            leaderboards = createEmptyLeaderboards();
+            saveLeaderboards();
+            displayLeaderboards();
+
+            alert("Leaderboards cleared!");
+        }
+    }
+
+    // Set up the initial screen.
+    showMenu();
+
+</script>
+
+</body>
+</html>
